@@ -39,7 +39,8 @@ namespace IFilterTextReader.Localization {
         internal static global::System.Resources.ResourceManager ResourceManager {
             get {
                 if (object.ReferenceEquals(resourceMan, null)) {
-                    global::System.Resources.ResourceManager temp = new global::System.Resources.ResourceManager("IFilterTextReader.Localization.LanguageConsts", typeof(LanguageConsts).Assembly);
+                    // global::System.Resources.ResourceManager temp = new global::System.Resources.ResourceManager("IFilterTextReader.Localization.LanguageConsts", typeof(LanguageConsts).Assembly);
+                    global::System.Resources.ResourceManager temp = new global::System.Resources.ResourceManager("TianZen.RefLibrary.IFilterTextReader.IFilterTextReader.Localization.LanguageConsts", typeof(LanguageConsts).Assembly);
                     resourceMan = temp;
                 }
                 return resourceMan;

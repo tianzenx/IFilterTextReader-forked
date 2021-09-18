@@ -241,6 +241,17 @@ namespace IFilterTextReader
             if (_options.ReaderTimeout != FilterReaderTimeout.NoTimeout && _options.Timeout < 0)
                 throw new ArgumentException("Needs to be larger then 0", nameof(_options.Timeout));
         }
+        
+        internal FilterReader(
+            NativeMethods.IFilter filter,
+            FilterReaderOptions filterReaderOptions)
+        {
+            _filter = filter;
+            if (filterReaderOptions != null)
+                _options = filterReaderOptions;
+            if (_options.ReaderTimeout != FilterReaderTimeout.NoTimeout && _options.Timeout < 0)
+                throw new ArgumentException("Needs to be larger then 0", nameof(_options.Timeout));
+        }
 
         /// <summary>
         /// Disposes this object
