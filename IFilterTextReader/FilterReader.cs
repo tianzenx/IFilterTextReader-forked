@@ -508,8 +508,19 @@ namespace IFilterTextReader
                     }
 
                     // If the read chunk isn't valid then continue
-                    if (!_chunkValid) continue;
+                    if (!_chunkValid) {
+                        // fix for hang: NPOI/poifs/unknown_properties.msg, _charsLeftFromLastRead is null , _done/_endOfChunks is false
+                        //if (_done) break;
+                        //else if (_endOfChunks) break;
+                        //else if (_charsLeftFromLastRead != null) continue;
+                        //else
+                        //{
+
+                        //}
+                        continue;
+                    }
                 }
+
 
                 var textLength = (uint)(count - charsRead);
                 if (textLength < 8192)
