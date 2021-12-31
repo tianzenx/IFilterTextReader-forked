@@ -50,7 +50,7 @@ namespace IFilterTextReader
             /// Returns the name from the filter DLL
             /// </summary>
             public string DllName { get; }
-            
+
             /// <summary>
             /// Returns the class name
             /// </summary>
@@ -124,7 +124,7 @@ namespace IFilterTextReader
         /// directly from the <paramref name="stream"/> and advances reading when the chunks are returned. 
         /// Default set to <c>false</c></param>
         /// <returns><see cref="NativeMethods.IFilter"/> or null when no IFilter DLL is</returns>
-        public static NativeMethods.IFilter LoadAndInitIFilter(Stream stream, 
+        public static NativeMethods.IFilter LoadAndInitIFilter(Stream stream,
                                                                string extension,
                                                                bool disableEmbeddedContent,
                                                                string fileName = "",
@@ -132,7 +132,7 @@ namespace IFilterTextReader
         {
             // Find the dll and ClassID
             GetFilterDllAndClass(extension, out var dllName, out var filterPersistClass);
-            
+
             var iFilter = LoadFilterFromDll(dllName, filterPersistClass);
 
             if (iFilter == null)
@@ -169,7 +169,13 @@ namespace IFilterTextReader
                     NativeMethods.CreateStreamOnHGlobal(nativePtr, true, out comStream);
                 }
                 else
+                {
                     comStream = new IStreamWrapper(stream);
+                    if (!stream.CanRead)
+                    {
+                        throw new Exception("Stream is unreadable");
+                    }
+                }
 
                 try
                 {
@@ -181,34 +187,40 @@ namespace IFilterTextReader
                 catch (Exception exception)
                 {
                     if (string.IsNullOrWhiteSpace(fileName))
+                    {
+                        Marshal.ReleaseComObject(iFilter);
                         throw new IFOldFilterFormat("An error occured while trying to load a stream with the IPersistStream interface", exception);
+                    }
                 }
             }
-            
+
             if (string.IsNullOrWhiteSpace(fileName))
                 throw new IFOldFilterFormat("The IFilter does not support the IPersistStream interface, supply a filename to use the IFilter");
-
-            try
+            // If we get here we probably are using an old IFilter so try to load it the old way
+            // ReSharper disable once SuspiciousTypeConversion.Global
+            if (iFilter is IPersistFile persistFile)
             {
-                // If we get here we probably are using an old IFilter so try to load it the old way
-                // ReSharper disable once SuspiciousTypeConversion.Global
-                if (iFilter is IPersistFile persistFile)
+                try
                 {
+
                     persistFile.Load(fileName, 0);
                     if (iFilter.Init(iflags, 0, IntPtr.Zero, out _) == NativeMethods.IFilterReturnCode.S_OK)
                         return iFilter;
                 }
+                catch (Exception)
+                {
+                    Marshal.ReleaseComObject(iFilter);
+                    throw new IFUnknownFormat($"The file '{fileName}' has an unknown format");
+                }
+                //finally
+                //{
+                //    // If we failed to retreive an IPersistStream or IPersistFile interface or to initialize
+                //    // the filter, we release it and return null.
+                //    Marshal.ReleaseComObject(iFilter);
+                //}
             }
-            catch (Exception)
-            {
-                throw new IFUnknownFormat($"The file '{fileName}' has an unknown format");
-            }
-            finally
-            {
-                // If we failed to retreive an IPersistStream or IPersistFile interface or to initialize
-                // the filter, we release it and return null.
-                Marshal.ReleaseComObject(iFilter);
-            }
+            Marshal.ReleaseComObject(iFilter);
+
 
             return null;
         }
@@ -252,8 +264,8 @@ namespace IFilterTextReader
         /// <returns>True when an <see cref="NativeMethods.IFilter"/> dll has been loaded for the given <paramref name="extension"/></returns>
         /// <exception cref="IFFilterNotFound">Raised when no IFilter dll could be found for the given <paramref name="extension"/></exception>
         private static void GetFilterDllAndClass(
-            string extension, 
-            out string dllName, 
+            string extension,
+            out string dllName,
             out string filterPersistClass)
         {
             // Try to get the filter from the cache
