@@ -289,7 +289,7 @@ namespace IFilterTextReader
         /// <param name="persistentHandlerClass"></param>
         /// <param name="dllName">The filter dll</param>
         /// <param name="filterPersistClass">The filter persist class</param>
-        /// <returns></returns>
+         /// <returns></returns>
         private static bool GetFilterDllAndClassFromPersistentHandler(
             string persistentHandlerClass, 
             out string dllName,
@@ -307,7 +307,7 @@ namespace IFilterTextReader
             // Read the dll name 
             dllName = ReadFromHKLM($@"Software\Classes\CLSID\{filterPersistClass}\InprocServer32");
 
-            return 
+            return
                 !string.IsNullOrEmpty(dllName);
         }
         #endregion
@@ -371,7 +371,7 @@ namespace IFilterTextReader
 
             // Get the Class ID for this document type
             var docClass = ReadFromHKLM($@"Software\Classes\{documentType}\CLSID");
-           
+
             // Now get the PersistentHandler for that Class ID
             return string.IsNullOrEmpty(documentType)
                 ? null
@@ -399,8 +399,8 @@ namespace IFilterTextReader
         /// <param name="dllName">The name of the <see cref="NativeMethods.IFilter"/> DLL</param>
         /// <param name="filterPersistClass">The class of the <see cref="NativeMethods.IFilter"/> DLL</param>
         /// <returns>True when the cached entry has been found, otherwise false</returns>
-        private static bool GetFilterDllAndClassFromCache(string extension, 
-                                                          out string dllName, 
+        private static bool GetFilterDllAndClassFromCache(string extension,
+                                                          out string dllName,
                                                           out string filterPersistClass)
         {
             if (FilterCache.TryGetValue(extension, out var cacheEntry))
