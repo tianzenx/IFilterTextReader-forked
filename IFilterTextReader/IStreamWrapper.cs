@@ -35,7 +35,7 @@ namespace IFilterTextReader
     /// This class is used as a .NET wrapper around the <see cref="IStream"/> interface
     /// </summary>
     // ReSharper disable once InconsistentNaming
-    internal class IStreamWrapper : IStream
+    public class IStreamWrapper : IStream
     {
         #region Fields
         private readonly Stream _stream;
