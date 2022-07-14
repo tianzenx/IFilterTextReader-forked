@@ -95,6 +95,8 @@ namespace IFilterTextReader
         /// </summary>
         private readonly Stream _fileStream;
 
+        public Stream FileStream => _fileStream;
+
         /// <summary>
         /// The IFilter interface
         /// </summary>
@@ -441,8 +443,11 @@ namespace IFilterTextReader
             if (Timeout())
                 return 0;
 
+            int iteratorCount = 0;
             while (!_done && charsRead < count)
             {
+                // 解决某些文件会导致 这里死循环的问题
+                if (iteratorCount++ > 1000) break;
                 if (_charsLeftFromLastRead != null)
                 {
                     var charsToCopy = _charsLeftFromLastRead.Length < count - charsRead

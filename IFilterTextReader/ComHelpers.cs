@@ -25,6 +25,7 @@
 //
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using IFilterTextReader.Exceptions;
@@ -40,7 +41,7 @@ namespace IFilterTextReader
         /// <summary>
         /// Used to track all used DLL's by their handle
         /// </summary>
-        private readonly List<IntPtr> _dllHandles = new List<IntPtr>();
+        private readonly ConcurrentBag<IntPtr> _dllHandles = new ();
         #endregion
 
         #region GetClassFactory

@@ -186,6 +186,7 @@ namespace IFilterTextReader
                 }
                 catch (Exception exception)
                 {
+                  //  if (string.IsNullOrWhiteSpace(fileName))
                     if (string.IsNullOrWhiteSpace(fileName))
                     {
                         Marshal.ReleaseComObject(iFilter);
