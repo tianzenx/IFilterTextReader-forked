@@ -3,7 +3,7 @@
 //
 // Author: Kees van Spelde <sicos2002@hotmail.com>
 //
-// Copyright (c) 2013-2021 Magic-Sessions. (www.magic-sessions.com)
+// Copyright (c) 2013-2022 Magic-Sessions. (www.magic-sessions.com)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -28,6 +28,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+// ReSharper disable UnusedMember.Global
 
 // ReSharper disable UnusedType.Global
 namespace IFilterTextReader
@@ -124,7 +125,7 @@ namespace IFilterTextReader
         
         #region GetRegexMatchesFromFile
         /// <summary>
-        /// Returns an array with all the matches that are found with the give <see cref="regularExpression"/> regular expression
+        /// Returns an array with all the matches that are found with the give <paramref name="regularExpression"/> regular expression
         /// </summary>
         /// <param name="fileName">The file to inspect</param>
         /// <param name="regularExpression">The regular expression to use</param>

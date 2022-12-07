@@ -3,7 +3,7 @@
 //
 // Author: Kees van Spelde <sicos2002@hotmail.com>
 //
-// Copyright (c) 2013-2021 Magic-Sessions. (www.magic-sessions.com)
+// Copyright (c) 2013-2022 Magic-Sessions. (www.magic-sessions.com)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -50,7 +50,7 @@ namespace IFilterTextReader
             /// Returns the name from the filter DLL
             /// </summary>
             public string DllName { get; }
-
+            
             /// <summary>
             /// Returns the class name
             /// </summary>
@@ -124,7 +124,7 @@ namespace IFilterTextReader
         /// directly from the <paramref name="stream"/> and advances reading when the chunks are returned. 
         /// Default set to <c>false</c></param>
         /// <returns><see cref="NativeMethods.IFilter"/> or null when no IFilter DLL is</returns>
-        public static NativeMethods.IFilter LoadAndInitIFilter(Stream stream,
+        public static NativeMethods.IFilter LoadAndInitIFilter(Stream stream, 
                                                                string extension,
                                                                bool disableEmbeddedContent,
                                                                string fileName = "",
@@ -132,13 +132,13 @@ namespace IFilterTextReader
         {
             // Find the dll and ClassID
             GetFilterDllAndClass(extension, out var dllName, out var filterPersistClass);
-
+            
             var iFilter = LoadFilterFromDll(dllName, filterPersistClass);
 
             if (iFilter == null)
                 return null;
 
-            var iflags = NativeMethods.IFILTER_INIT.CANON_HYPHENS |
+            var iFlags = NativeMethods.IFILTER_INIT.CANON_HYPHENS |
                          NativeMethods.IFILTER_INIT.CANON_PARAGRAPHS |
                          NativeMethods.IFILTER_INIT.CANON_SPACES |
                          NativeMethods.IFILTER_INIT.APPLY_INDEX_ATTRIBUTES |
@@ -149,11 +149,11 @@ namespace IFilterTextReader
                          NativeMethods.IFILTER_INIT.EMIT_FORMATTING;
 
             if (disableEmbeddedContent)
-                iflags = iflags | NativeMethods.IFILTER_INIT.DISABLE_EMBEDDED;
+                iFlags |= NativeMethods.IFILTER_INIT.DISABLE_EMBEDDED;
 
             // ReSharper disable once SuspiciousTypeConversion.Global
 
-            // IPersistStream is asumed on 64 bits systems
+            // IPersistStream is assumed on 64 bits systems
             if (iFilter is NativeMethods.IPersistStream iPersistStream)
             {
                 // Create a COM stream
@@ -163,65 +163,53 @@ namespace IFilterTextReader
                 {
                     // Copy the content to global memory
                     var buffer = new byte[stream.Length];
+                    // ReSharper disable once MustUseReturnValue
                     stream.Read(buffer, 0, buffer.Length);
                     var nativePtr = Marshal.AllocHGlobal(buffer.Length);
                     Marshal.Copy(buffer, 0, nativePtr, buffer.Length);
                     NativeMethods.CreateStreamOnHGlobal(nativePtr, true, out comStream);
                 }
                 else
-                {
                     comStream = new IStreamWrapper(stream);
-                    if (!stream.CanRead)
-                    {
-                        throw new Exception("Stream is unreadable");
-                    }
-                }
 
                 try
                 {
                     iPersistStream.Load(comStream);
 
-                    if (iFilter.Init(iflags, 0, IntPtr.Zero, out _) == NativeMethods.IFilterReturnCode.S_OK)
+                    if (iFilter.Init(iFlags, 0, IntPtr.Zero, out _) == NativeMethods.IFilterReturnCode.S_OK)
                         return iFilter;
                 }
                 catch (Exception exception)
                 {
-                  //  if (string.IsNullOrWhiteSpace(fileName))
                     if (string.IsNullOrWhiteSpace(fileName))
-                    {
-                        Marshal.ReleaseComObject(iFilter);
-                        throw new IFOldFilterFormat("An error occured while trying to load a stream with the IPersistStream interface", exception);
-                    }
+                        throw new IFOldFilterFormat("An error occurred while trying to load a stream with the IPersistStream interface", exception);
                 }
             }
-
+            
             if (string.IsNullOrWhiteSpace(fileName))
                 throw new IFOldFilterFormat("The IFilter does not support the IPersistStream interface, supply a filename to use the IFilter");
-            // If we get here we probably are using an old IFilter so try to load it the old way
-            // ReSharper disable once SuspiciousTypeConversion.Global
-            if (iFilter is IPersistFile persistFile)
-            {
-                try
-                {
 
+            try
+            {
+                // If we get here we probably are using an old IFilter so try to load it the old way
+                // ReSharper disable once SuspiciousTypeConversion.Global
+                if (iFilter is IPersistFile persistFile)
+                {
                     persistFile.Load(fileName, 0);
-                    if (iFilter.Init(iflags, 0, IntPtr.Zero, out _) == NativeMethods.IFilterReturnCode.S_OK)
+                    if (iFilter.Init(iFlags, 0, IntPtr.Zero, out _) == NativeMethods.IFilterReturnCode.S_OK)
                         return iFilter;
                 }
-                catch (Exception)
-                {
-                    Marshal.ReleaseComObject(iFilter);
-                    throw new IFUnknownFormat($"The file '{fileName}' has an unknown format");
-                }
-                //finally
-                //{
-                //    // If we failed to retreive an IPersistStream or IPersistFile interface or to initialize
-                //    // the filter, we release it and return null.
-                //    Marshal.ReleaseComObject(iFilter);
-                //}
             }
-            Marshal.ReleaseComObject(iFilter);
-
+            catch (Exception)
+            {
+                throw new IFUnknownFormat($"The file '{fileName}' has an unknown format");
+            }
+            finally
+            {
+                // If we failed to retreive an IPersistStream or IPersistFile interface or to initialize
+                // the filter, we release it and return null.
+                Marshal.ReleaseComObject(iFilter);
+            }
 
             return null;
         }
@@ -265,8 +253,8 @@ namespace IFilterTextReader
         /// <returns>True when an <see cref="NativeMethods.IFilter"/> dll has been loaded for the given <paramref name="extension"/></returns>
         /// <exception cref="IFFilterNotFound">Raised when no IFilter dll could be found for the given <paramref name="extension"/></exception>
         private static void GetFilterDllAndClass(
-            string extension,
-            out string dllName,
+            string extension, 
+            out string dllName, 
             out string filterPersistClass)
         {
             // Try to get the filter from the cache
@@ -290,7 +278,7 @@ namespace IFilterTextReader
         /// <param name="persistentHandlerClass"></param>
         /// <param name="dllName">The filter dll</param>
         /// <param name="filterPersistClass">The filter persist class</param>
-         /// <returns></returns>
+        /// <returns></returns>
         private static bool GetFilterDllAndClassFromPersistentHandler(
             string persistentHandlerClass, 
             out string dllName,
@@ -299,8 +287,7 @@ namespace IFilterTextReader
             dllName = null;
 
             // Read the CLASS ID of the IFilter persistent handler
-            filterPersistClass = ReadFromHKLM(
-                $@"Software\Classes\CLSID\{persistentHandlerClass}\PersistentAddinsRegistered\{{89BCB740-6119-101A-BCB7-00DD010655AF}}");
+            filterPersistClass = ReadFromHKLM($@"Software\Classes\CLSID\{persistentHandlerClass}\PersistentAddinsRegistered\{{89BCB740-6119-101A-BCB7-00DD010655AF}}");
 
             if (string.IsNullOrEmpty(filterPersistClass))
                 return false;
@@ -308,14 +295,14 @@ namespace IFilterTextReader
             // Read the dll name 
             dllName = ReadFromHKLM($@"Software\Classes\CLSID\{filterPersistClass}\InprocServer32");
 
-            return
+            return 
                 !string.IsNullOrEmpty(dllName);
         }
         #endregion
 
         #region GetPersistentHandlerClass
         /// <summary>
-        /// Returns an persistant handler class
+        /// Returns an persistent handler class
         /// </summary>
         /// <param name="extension">The file extension</param>
         /// <param name="searchContentType"></param>
@@ -372,7 +359,7 @@ namespace IFilterTextReader
 
             // Get the Class ID for this document type
             var docClass = ReadFromHKLM($@"Software\Classes\{documentType}\CLSID");
-
+           
             // Now get the PersistentHandler for that Class ID
             return string.IsNullOrEmpty(documentType)
                 ? null
@@ -400,8 +387,8 @@ namespace IFilterTextReader
         /// <param name="dllName">The name of the <see cref="NativeMethods.IFilter"/> DLL</param>
         /// <param name="filterPersistClass">The class of the <see cref="NativeMethods.IFilter"/> DLL</param>
         /// <returns>True when the cached entry has been found, otherwise false</returns>
-        private static bool GetFilterDllAndClassFromCache(string extension,
-                                                          out string dllName,
+        private static bool GetFilterDllAndClassFromCache(string extension, 
+                                                          out string dllName, 
                                                           out string filterPersistClass)
         {
             if (FilterCache.TryGetValue(extension, out var cacheEntry))
