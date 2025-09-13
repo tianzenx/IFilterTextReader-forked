@@ -31,6 +31,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using IFilterTextReader.Exceptions;
+
 // ReSharper disable LocalizableElement
 // ReSharper disable FunctionComplexityOverflow
 // ReSharper disable MemberCanBePrivate.Global
@@ -40,6 +41,7 @@ using IFilterTextReader.Exceptions;
 namespace IFilterTextReader
 {
     #region FilterReaderTimeout
+
     /// <summary>
     /// A method to control the parsing of very large files
     /// </summary>
@@ -60,6 +62,7 @@ namespace IFilterTextReader
         /// </summary>
         TimeoutWithException
     }
+
     #endregion
 
     /// <summary>
@@ -69,22 +72,27 @@ namespace IFilterTextReader
     public class FilterReader : TextReader
     {
         #region Delegates
+
         /// <summary>
         /// Raised when an unmapped property has been retrieved with the <see cref="NativeMethods.IFilter.GetValue"/> method
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"><see cref="UnmappedPropertyEventArgs"/></param>
         public delegate void UnmappedPropertyEventHandler(Object sender, UnmappedPropertyEventArgs e);
+
         #endregion
 
         #region Events
+
         /// <summary>
         /// Raised when an unmapped property has been retrieved with the <see cref="NativeMethods.IFilter.GetValue"/> method
         /// </summary>
         public event UnmappedPropertyEventHandler UnmappedPropertyEvent;
+
         #endregion
 
         #region Fields
+
         /// <summary>
         /// The file to read with an IFilter
         /// </summary>
@@ -157,9 +165,11 @@ namespace IFilterTextReader
         /// Collection of metadata properties extracted from file
         /// </summary>
         public readonly Dictionary<string, List<object>> MetaDataProperties = new Dictionary<string, List<object>>();
+
         #endregion
 
         #region Constructor en Destructor
+
         /// <summary>
         /// Creates an TextReader object for the given <paramref name="fileName"/>
         /// </summary>
@@ -169,16 +179,24 @@ namespace IFilterTextReader
         /// be used to read the <paramref name="fileName"/></param>
         /// <param name="filterReaderOptions"><see cref="FilterReaderOptions"/></param>
         public FilterReader(string fileName,
-                            string extension = "",
-                            FilterReaderOptions filterReaderOptions = null)
+            string extension = "",
+            FilterReaderOptions filterReaderOptions = null)
         {
+            FileStream fileStream = null;
+            try
+            {
+                fileStream = File.OpenRead(fileName);
+            }
+            catch (Exception e)
+            {
+                throw;
+            }
             try
             {
                 if (filterReaderOptions != null)
                     _options = filterReaderOptions;
 
                 _fileName = fileName;
-                _fileStream = File.OpenRead(fileName);
 
                 if (string.IsNullOrWhiteSpace(extension))
                 {
@@ -193,7 +211,7 @@ namespace IFilterTextReader
                 }
 
                 _filter = FilterLoader.LoadAndInitIFilter(
-                    _fileStream,
+                    fileStream,
                     extension,
                     _options.DisableEmbeddedContent,
                     fileName,
@@ -214,9 +232,11 @@ namespace IFilterTextReader
             }
             catch (Exception)
             {
+                fileStream?.Dispose();
                 Dispose();
                 throw;
             }
+            _fileStream = fileStream;
         }
 
         /// <summary>
@@ -226,8 +246,8 @@ namespace IFilterTextReader
         /// <param name="extension">The extension for the <paramref name="stream"/></param>
         /// <param name="filterReaderOptions"><see cref="FilterReaderOptions"/></param>
         public FilterReader(Stream stream,
-                            string extension,
-                            FilterReaderOptions filterReaderOptions)
+            string extension,
+            FilterReaderOptions filterReaderOptions)
         {
             if (string.IsNullOrWhiteSpace(extension))
                 throw new ArgumentException("The extension cannot be empty", nameof(extension));
@@ -238,7 +258,7 @@ namespace IFilterTextReader
             _filter = FilterLoader.LoadAndInitIFilter(
                 stream,
                 extension,
-                _options.DisableEmbeddedContent, 
+                _options.DisableEmbeddedContent,
                 string.Empty,
                 _options.ReadIntoMemory);
 
@@ -249,7 +269,7 @@ namespace IFilterTextReader
             if (_options.ReaderTimeout != FilterReaderTimeout.NoTimeout && _options.Timeout < 0)
                 throw new ArgumentException("Needs to be larger then 0", nameof(_options.Timeout));
         }
-        
+
         internal FilterReader(
             NativeMethods.IFilter filter,
             FilterReaderOptions filterReaderOptions)
@@ -270,9 +290,11 @@ namespace IFilterTextReader
 
             Dispose(false);
         }
+
         #endregion
 
         #region Timeout
+
         /// <summary>
         /// Validates if the <see cref="_stopwatch"/> has passed the <see cref="FilterReaderOptions.Timeout"/> value when
         /// <see cref="FilterReaderOptions.ReaderTimeout"/> is set to anything but <see cref="FilterReaderTimeout.NoTimeout"/> and
@@ -303,9 +325,11 @@ namespace IFilterTextReader
 
             return false;
         }
+
         #endregion
 
         #region ReadLine
+
         /// <summary>
         /// Reads a line of characters from the text reader and returns the data as a string.
         /// </summary>
@@ -385,9 +409,11 @@ namespace IFilterTextReader
 
             return stringBuilder.Length == 0 ? string.Empty : stringBuilder.ToString();
         }
+
         #endregion
 
         #region Read
+
         /// <summary>
         /// Reads the next character from the text reader and advances the character position by one character.
         /// </summary>
@@ -430,6 +456,10 @@ namespace IFilterTextReader
         /// (e.g. files with a wrong extension)</exception>
         public override int Read(char[] buffer, int index, int count)
         {
+            if (buffer.Length > 10000000)
+            {
+            }
+
             var breakChar = string.Empty;
 
             if (buffer == null)
@@ -519,7 +549,7 @@ namespace IFilterTextReader
                     }
 
                     // If the read chunk isn't valid then continue
-                    #if !DEBUG
+#if !DEBUG
                     if (!_chunkValid) {
                         // fix for hang: NPOI/poifs/unknown_properties.msg, _charsLeftFromLastRead is null , _done/_endOfChunks is false
                         if (_done) break;
@@ -531,7 +561,7 @@ namespace IFilterTextReader
                         }
                         continue;
                     }
-                    #endif
+#endif
                 }
 
 
@@ -687,9 +717,11 @@ namespace IFilterTextReader
 
             return charsRead;
         }
+
         #endregion
 
         #region ReadBlock
+
         /// <summary>
         /// Reads a specified maximum number of characters from the current reader and writes the data to a buffer, 
         /// beginning at the specified index
@@ -712,9 +744,11 @@ namespace IFilterTextReader
         {
             return Read(buffer, index, count);
         }
+
         #endregion
 
         #region ReadToEnd
+
         /// <summary>
         /// Reads all characters from the current position to the end of the text reader and returns them as one string.
         /// </summary>
@@ -740,9 +774,11 @@ namespace IFilterTextReader
 
             return stringBuilder.ToString();
         }
+
         #endregion
 
         #region CheckResult
+
         /// <summary>
         /// Validates the <paramref name="result"/> return by the <see cref="NativeMethods.IFilter.GetText"/>
         /// or <see cref="NativeMethods.IFilter.GetValue"/> method
@@ -766,9 +802,11 @@ namespace IFilterTextReader
                     throw new IFUnknownFormat($@"The file '{_fileName}' is not in the format the IFilter would expect it to be");
             }
         }
+
         #endregion
 
         #region GetPropertyNameAndValue
+
         /// <summary>
         /// This method will handle the <see cref="IntPtr">pointer</see> that has been returned by the
         /// <see cref="NativeMethods.IFilter.GetValue"/> method. It tries to return a string with the name 
@@ -833,9 +871,11 @@ namespace IFilterTextReader
                 propertyVariant.Clear();
             }
         }
+
         #endregion
 
         #region GetMetaDataProperty
+
         /// <summary>
         /// Adds metadata to dictionary and outputs name/value string
         /// </summary>
@@ -851,9 +891,11 @@ namespace IFilterTextReader
 
             return _options.IncludeProperties ? $"{name} : {value}\n" : null;
         }
+
         #endregion
 
         #region CleanUpCharacters
+
         /// <summary>
         /// Remove junk from the <paramref name="buffer"/>
         /// </summary>
@@ -1275,13 +1317,16 @@ namespace IFilterTextReader
                         {
                             buffer[i] = '.';
                         }
+
                         break;
                 }
             }
         }
+
         #endregion
 
         #region Close
+
         /// <summary>
         /// Closes this text reader
         /// </summary>
@@ -1289,9 +1334,11 @@ namespace IFilterTextReader
         {
             Dispose(true);
         }
+
         #endregion
 
         #region Not implemented methods
+
         /// <summary>
         /// This method is not supported and will always throw an <see cref="NotSupportedException"/>
         /// </summary>
@@ -1300,9 +1347,11 @@ namespace IFilterTextReader
         {
             throw new NotSupportedException();
         }
+
         #endregion
 
         #region Dispose
+
         /// <summary>
         /// Disposes this object
         /// </summary>
@@ -1333,6 +1382,7 @@ namespace IFilterTextReader
 
             GC.SuppressFinalize(this);
         }
+
         #endregion
     }
 }

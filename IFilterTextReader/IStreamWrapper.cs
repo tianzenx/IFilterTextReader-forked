@@ -39,17 +39,26 @@ namespace IFilterTextReader
     {
         #region Fields
         private readonly Stream _stream;
+        private readonly string _fileName;
+
         #endregion
 
         #region Constructor
+
         /// <summary>
         /// Creates a <see cref="Stream"/> wrapper around an <see cref="IStream"/>
         /// </summary>
         /// <param name="stream"></param>
-        public IStreamWrapper(Stream stream)
+        /// <param name="fileName"></param>
+        public IStreamWrapper(Stream stream, string fileName)
         {
             // ReSharper disable once LocalizableElement
             _stream = stream ?? throw new ArgumentNullException(nameof(stream), "Can't wrap null stream.");
+            _fileName = fileName;
+            if (stream is FileStream)
+            {
+                
+            }
         }
         #endregion
 
@@ -94,6 +103,10 @@ namespace IFilterTextReader
         /// <param name="plibNewPosition"></param>
         public void Seek(long dlibMove, int dwOrigin, IntPtr plibNewPosition)
         {
+            if (_stream.CanSeek==false)
+            {
+                throw new ObjectDisposedException(_stream.GetType().FullName,$"File '{_fileName}' IFilter stream cannot seek.");
+            }
             var newPosition = _stream.Seek(dlibMove, (SeekOrigin)dwOrigin);
 
             if (plibNewPosition != IntPtr.Zero)

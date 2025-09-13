@@ -170,7 +170,7 @@ namespace IFilterTextReader
                     NativeMethods.CreateStreamOnHGlobal(nativePtr, true, out comStream);
                 }
                 else
-                    comStream = new IStreamWrapper(stream);
+                    comStream = new IStreamWrapper(stream,fileName);
 
                 try
                 {
